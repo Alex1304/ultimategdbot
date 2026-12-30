@@ -1,0 +1,15 @@
+services:
+  mongo:
+    image: mongo
+    volumes:
+      - mongo-data:/data/db
+  bot:
+    image: ultimategdbot-delivery:8.2.3-SNAPSHOT
+    depends_on:
+      - mongo
+    volumes:
+      - /var/botrino/ultimategdbot-dev:/data
+    command: ["--batch-mode"]
+
+volumes:
+  mongo-data:

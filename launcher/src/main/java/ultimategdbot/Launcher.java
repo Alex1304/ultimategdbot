@@ -21,11 +21,14 @@ public class Launcher {
             return;
         }
         var javaHome = Path.of(System.getProperty("java.home"));
+        var mount = System.getenv("BOTRINO_MOUNT");
+        var containerMode = mount != null && !mount.isBlank();
+        var workingDir = containerMode ? Path.of(mount) : javaHome;
         var processBuilder = new ProcessBuilder();
-        processBuilder.directory(javaHome.toFile());
+        processBuilder.directory(workingDir.toFile());
         var command = processBuilder.command();
         command.add(javaHome.resolve(Path.of("bin", "java")).toString());
-        var jvmArgsTxt = javaHome.resolve("jvmArgs.txt");
+        var jvmArgsTxt = workingDir.resolve("jvmArgs.txt");
         List<String> jvmArgs;
         if (Files.exists(jvmArgsTxt) && !(jvmArgs = Files.lines(jvmArgsTxt)
                 .filter(line -> !line.startsWith("#"))
@@ -34,7 +37,7 @@ public class Launcher {
         }
 
         command.add("-p");
-        command.add("modules");
+        command.add(containerMode ? javaHome.resolve("modules").toString() : "modules");
         command.add("-cp");
         command.add(".");
         command.add("--add-modules=ALL-MODULE-PATH");
