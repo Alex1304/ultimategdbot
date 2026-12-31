@@ -131,32 +131,6 @@
                 <plugin>
                     <artifactId>maven-antrun-plugin</artifactId>
                     <version>${plugin.antrun.version}</version>
-                    <executions>
-                        <execution>
-                            <id>antrun-archive</id>
-                            <phase>package</phase>
-                            <goals>
-                                <goal>run</goal>
-                            </goals>
-                            <configuration>
-                                <target>
-                                    <delete dir="${delivery.directory}"/>
-                                    <delete file="${project.build.directory}/${project.build.finalName}.zip"/>
-                                    <move file="${project.build.directory}/maven-jlink/default"
-                                          tofile="${delivery.directory}" force="true"/>
-                                    <copy todir="${delivery.directory}/modules">
-                                        <fileset dir="${app.build.directory}/dependency"/>
-                                        <fileset file="${app.build.directory}/*.jar"/>
-                                    </copy>
-                                    <copy todir="${delivery.directory}">
-                                        <fileset dir="${app.build.directory}/resources"/>
-                                    </copy>
-                                    <zip basedir="${delivery.directory}/.." includes="${delivery.name}/**/*"
-                                         destfile="${delivery.directory}.zip"/>
-                                </target>
-                            </configuration>
-                        </execution>
-                    </executions>
                 </plugin>
             </plugins>
         </pluginManagement>
