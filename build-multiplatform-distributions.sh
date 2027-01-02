@@ -2,7 +2,7 @@
 
 set -e
 
-JAVA_HOME=$LINUX_JDK
+export JAVA_HOME="$LINUX_JDK"
 
 # Build for Linux
 
