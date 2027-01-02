@@ -96,7 +96,9 @@ jobs:
             "ghcr.io/alex1304/ultimategdbot:${{ steps.route.outputs.version }}"
       - uses: tailscale/github-action@v4
         with:
-          authkey: ${{ secrets.TAILSCALE_AUTHKEY }}
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
       - name: Deploy on VPS
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
