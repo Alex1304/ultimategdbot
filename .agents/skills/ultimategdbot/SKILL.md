@@ -65,6 +65,8 @@ The template is `app/src/main/external-resources/config.json`, with `${placehold
 
 ## Documentation
 
-User documentation in this repo is `README.md`: the feature list, the about section, and the link to self-hosting. Update the feature list when a user-facing capability is added, removed, or renamed. Do not add a command reference, a `docs/` directory, or Javadoc. This repository does not keep them.
+User documentation in this repo is `README.md`, `docs/Self-hosting-guide.md`, and `docs/Docker.md`. Update the README feature list when a user-facing capability is added, removed, or renamed. Do not add a command reference or Javadoc.
 
-Self-hosting is the GitHub wiki page [Self-hosting guide](https://github.com/Alex1304/ultimategdbot/wiki/Self-hosting-guide). The file is `Self-hosting-guide.md` in the `ultimategdbot.wiki` repository, not in this one. It describes prerequisites, `config.json`, announcement channels, the GDPS `host`, and how to launch. Do not copy it into this repo. A change that makes that page wrong is reported, not edited here, unless the user asked to edit the wiki.
+`docs/Self-hosting-guide.md` and `docs/Docker.md` are for someone self-hosting the bot. They are not for maintainers. Do not document the release pipeline, image tags, or GitHub Actions in those files.
+
+The GitHub wiki page [Self-hosting guide](https://github.com/Alex1304/ultimategdbot/wiki/Self-hosting-guide) is a separate repository. Do not edit it unless the user asked. A change that makes that page wrong is reported.
