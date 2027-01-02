@@ -56,12 +56,16 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          TITLE="UltimateGDBot ${VERSION}"
+          ARGS=(--draft --title "${TITLE}" --notes "")
+          if [[ "${GITHUB_REF_NAME}" =~ ^v[0-9]+[.][0-9]+[.][0-9]+-(beta|alpha|RC|M)[0-9]*$ ]]; then
+            ARGS+=(--prerelease)
+          fi
           gh release create "${GITHUB_REF_NAME}" \
             delivery/target/distribution/*_linux_x64.zip \
             delivery/target/distribution/*_windows_x64.zip \
-            --draft \
-            --title "${GITHUB_REF_NAME}" \
-            --notes ""
+            "${ARGS[@]}"
 
   deploy:
     if: github.event_name == 'release'
