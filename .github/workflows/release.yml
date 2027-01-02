@@ -1,0 +1,116 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  release:
+    types:
+      - published
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  build-and-draft:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - name: Install Maven
+        run: sudo apt-get update && sudo apt-get install -y maven
+      - name: Install Temurin 17 JDKs with jmods
+        run: |
+          curl -fsSL -o /tmp/jdk-linux.tar.gz \
+            "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_x64_linux_hotspot_17.0.21.1_2.tar.gz"
+          mkdir -p "$HOME/jdk-linux"
+          tar -xzf /tmp/jdk-linux.tar.gz -C "$HOME/jdk-linux" --strip-components=1
+          curl -fsSL -o /tmp/jdk-win.zip \
+            "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_x64_windows_hotspot_17.0.21.1_2.zip"
+          mkdir -p "$HOME/jdk-windows"
+          unzip -q /tmp/jdk-win.zip -d "$HOME/jdk-windows"
+          WIN_HOME=$(find "$HOME/jdk-windows" -maxdepth 1 -mindepth 1 -type d | head -n 1)
+          echo "LINUX_JDK=$HOME/jdk-linux" >> "$GITHUB_ENV"
+          echo "WINDOWS_JDK=$WIN_HOME" >> "$GITHUB_ENV"
+          echo "JAVA_HOME=$HOME/jdk-linux" >> "$GITHUB_ENV"
+          echo "$HOME/jdk-linux/bin" >> "$GITHUB_PATH"
+      - name: Build Linux and Windows zips
+        run: ./build-multiplatform-distributions.sh
+      - name: Build local delivery image
+        run: mvn package -Pdocker
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push version image
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          docker tag "ultimategdbot-delivery:${VERSION}" "ghcr.io/alex1304/ultimategdbot:${VERSION}"
+          docker push "ghcr.io/alex1304/ultimategdbot:${VERSION}"
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            delivery/target/distribution/*_linux_x64.zip \
+            delivery/target/distribution/*_windows_x64.zip \
+            --draft \
+            --title "${GITHUB_REF_NAME}" \
+            --notes ""
+
+  deploy:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Choose stack from prerelease flag
+        id: route
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          if [ "${{ github.event.release.prerelease }}" = "true" ]; then
+            echo "stack=ultimategdbot-beta" >> "$GITHUB_OUTPUT"
+            echo "moving_tag=beta" >> "$GITHUB_OUTPUT"
+          else
+            echo "stack=ultimategdbot" >> "$GITHUB_OUTPUT"
+            echo "moving_tag=latest" >> "$GITHUB_OUTPUT"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Move moving tag onto the version image
+        run: |
+          docker buildx imagetools create \
+            -t "ghcr.io/alex1304/ultimategdbot:${{ steps.route.outputs.moving_tag }}" \
+            "ghcr.io/alex1304/ultimategdbot:${{ steps.route.outputs.version }}"
+      - uses: tailscale/github-action@v4
+        with:
+          authkey: ${{ secrets.TAILSCALE_AUTHKEY }}
+      - name: Deploy on VPS
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          COMPOSE_DIR_BETA: ${{ secrets.DEPLOY_COMPOSE_DIR_BETA }}
+          COMPOSE_DIR_PROD: ${{ secrets.DEPLOY_COMPOSE_DIR_PROD }}
+        run: |
+          VERSION="${{ steps.route.outputs.version }}"
+          STACK="${{ steps.route.outputs.stack }}"
+          if [ "$STACK" = "ultimategdbot-beta" ]; then
+            COMPOSE_DIR="$COMPOSE_DIR_BETA"
+          else
+            COMPOSE_DIR="$COMPOSE_DIR_PROD"
+          fi
+          mkdir -p "$HOME/.ssh"
+          install -m 600 /dev/null "$HOME/.ssh/deploy_key"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$HOME/.ssh/deploy_key"
+          ssh -i "$HOME/.ssh/deploy_key" -o StrictHostKeyChecking=accept-new \
+            "${DEPLOY_USER}@${DEPLOY_HOST}" \
+            "docker pull ghcr.io/alex1304/ultimategdbot:${VERSION} && cd \"$COMPOSE_DIR\" && docker compose pull bot && docker compose up -d --no-deps --force-recreate bot"

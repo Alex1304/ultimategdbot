@@ -24,15 +24,17 @@
         <plugin.resources.version>3.3.1</plugin.resources.version>
         <plugin.antrun.version>3.1.0</plugin.antrun.version>
         <plugin.surefire.version>3.2.5</plugin.surefire.version>
-        <botrino.version>1.2.1-SNAPSHOT</botrino.version>
+        <botrino.version>1.3.0</botrino.version>
         <logback.version>1.5.23</logback.version>
         <immutables.version>2.12.0</immutables.version>
-        <reactor.version>2025.0.1</reactor.version>
+        <reactor.version>2025.0.10</reactor.version>
         <junit.version>5.11.4</junit.version>
         <delivery.name>${project.parent.artifactId}-${project.version}</delivery.name>
         <delivery.directory>${project.build.directory}/${delivery.name}</delivery.directory>
         <app.build.directory>${project.basedir}/../app/target</app.build.directory>
         <jlink.jdk>${java.home}</jlink.jdk>
+        <jlink.jdk.version>17.0.21.1+2</jlink.jdk.version>
+        <jlink.jdk.sha256>0b0ac5eab6db6abaec68c9913bcddb31321e5da411c45073d520d9c125e6f7b4</jlink.jdk.sha256>
     </properties>
 
     <build>
@@ -123,6 +125,19 @@
                             </goals>
                             <configuration>
                                 <excludeScope>provided</excludeScope>
+                                <excludeGroupIds>moe.kyokobot.libdave</excludeGroupIds>
+                                <overWriteIfNewer>true</overWriteIfNewer>
+                            </configuration>
+                        </execution>
+                        <execution>
+                            <id>copy-classpath-dependencies</id>
+                            <phase>package</phase>
+                            <goals>
+                                <goal>copy-dependencies</goal>
+                            </goals>
+                            <configuration>
+                                <includeGroupIds>moe.kyokobot.libdave</includeGroupIds>
+                                <outputDirectory>${project.build.directory}/classpath</outputDirectory>
                                 <overWriteIfNewer>true</overWriteIfNewer>
                             </configuration>
                         </execution>
@@ -174,12 +189,6 @@
                 <groupId>org.junit.jupiter</groupId>
                 <artifactId>junit-jupiter</artifactId>
                 <version>${junit.version}</version>
-                <scope>test</scope>
-            </dependency>
-            <dependency>
-                <groupId>io.projectreactor</groupId>
-                <artifactId>reactor-test</artifactId>
-                <version>3.8.1</version>
                 <scope>test</scope>
             </dependency>
             <dependency>

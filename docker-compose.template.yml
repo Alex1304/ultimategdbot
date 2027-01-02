@@ -1,0 +1,15 @@
+services:
+  mongo:
+    image: mongo
+    volumes:
+      - mongo-data:/data/db
+  bot:
+    image: ghcr.io/alex1304/ultimategdbot:latest
+    depends_on:
+      - mongo
+    volumes:
+      - /path/to/your/config:/data
+    command: ["--batch-mode"]
+
+volumes:
+  mongo-data:

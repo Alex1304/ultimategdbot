@@ -16,7 +16,6 @@ mvn versions:set -DnewVersion=$1
 git add .
 git commit -m "Release version v$1"
 git tag "v$1"
-./build-multiplatform-distributions.sh
 mvn versions:set -DnewVersion=$2
 git add .
 git commit -m "Prepare for next development iteration"
