@@ -40,6 +40,8 @@ hs_err_pid*
 
 # hidden files
 .*
+!.github/
+!.github/**
 !.gitignore
 !.gitkeep
 !/.circleci/

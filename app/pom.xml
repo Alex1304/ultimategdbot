@@ -49,6 +49,8 @@
                 <configuration>
                     <prefix>git</prefix>
                     <dotGitDirectory>${project.basedir}/../.git</dotGitDirectory>
+                    <useNativeGit>true</useNativeGit>
+                    <failOnNoGitDirectory>false</failOnNoGitDirectory>
                     <generateGitPropertiesFile>true</generateGitPropertiesFile>
                     <generateGitPropertiesFilename>
                         ${project.build.outputDirectory}/META-INF/git/ultimategdbot.git.properties

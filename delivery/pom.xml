@@ -75,6 +75,9 @@
                                             </fileset>
                                             <fileset file="${app.build.directory}/*.jar" />
                                         </copy>
+                                        <copy todir="${delivery.directory}/classpath">
+                                            <fileset dir="${app.build.directory}/classpath" />
+                                        </copy>
                                         <copy todir="${delivery.directory}">
                                             <fileset dir="${app.build.directory}/resources" />
                                         </copy>
@@ -155,42 +158,23 @@
                                             </fileset>
                                             <fileset file="${app.build.directory}/*.jar" />
                                         </copy>
-                                        <echo file="${project.build.directory}/docker-jlink-context/Dockerfile.builder"><![CDATA[FROM debian:stable-slim
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl tar gzip binutils \
-    && rm -rf /var/lib/apt/lists/*
-RUN curl -fsSL -o /tmp/jdk.tar.gz \
-        https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_x64_linux_hotspot_17.0.21.1_2.tar.gz \
-    && echo "0b0ac5eab6db6abaec68c9913bcddb31321e5da411c45073d520d9c125e6f7b4  /tmp/jdk.tar.gz" | sha256sum -c \
-    && mkdir -p /opt/jdk \
-    && tar -xzf /tmp/jdk.tar.gz -C /opt/jdk --strip-components=1 \
-    && rm /tmp/jdk.tar.gz
-RUN curl -fsSL -o /tmp/maven.tar.gz \
-        https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.10.3/apache-maven-3.10.3-bin.tar.gz \
-    && mkdir -p /opt/maven \
-    && tar -xzf /tmp/maven.tar.gz -C /opt/maven --strip-components=1 \
-    && rm /tmp/maven.tar.gz
-ENV JAVA_HOME=/opt/jdk
-ENV PATH=/opt/jdk/bin:/opt/maven/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-WORKDIR /src
-COPY pom.xml /src/pom.xml
-COPY delivery/pom.xml /src/delivery/pom.xml
-COPY repo /src/repo
-COPY jars /src/jars
-RUN mvn -N -f delivery/pom.xml jlink:jlink -Dmaven.repo.local=/src/repo \
-    && mkdir -p /src/delivery/target/maven-jlink/default/modules \
-    && cp /src/jars/*.jar /src/delivery/target/maven-jlink/default/modules/
-FROM scratch
-COPY --from=0 /src/delivery/target/maven-jlink/default /
-]]></echo>
+                                        <copy file="${project.basedir}/Dockerfile.builder"
+                                              tofile="${project.build.directory}/docker-jlink-context/Dockerfile.builder" />
                                         <exec executable="docker" failonerror="true" dir="${project.build.directory}/docker-jlink-context">
                                             <arg value="build" />
                                             <arg value="-f" />
                                             <arg value="Dockerfile.builder" />
+                                            <arg value="--build-arg" />
+                                            <arg value="JLINK_JDK_VERSION=${jlink.jdk.version}" />
+                                            <arg value="--build-arg" />
+                                            <arg value="JLINK_JDK_SHA256=${jlink.jdk.sha256}" />
                                             <arg value="-o" />
                                             <arg value="type=local,dest=${project.build.directory}/docker-jlink-export" />
                                             <arg value="." />
                                         </exec>
+                                        <copy todir="${project.build.directory}/docker-jlink-export/classpath">
+                                            <fileset dir="${app.build.directory}/classpath" />
+                                        </copy>
                                         <chmod perm="u+x">
                                             <fileset dir="${project.build.directory}/docker-jlink-export/bin" includes="*" />
                                             <fileset file="${project.build.directory}/docker-jlink-export/lib/jspawnhelper" erroronmissingdir="false" />

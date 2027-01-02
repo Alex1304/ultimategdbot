@@ -39,7 +39,8 @@ public class Launcher {
         command.add("-p");
         command.add(containerMode ? javaHome.resolve("modules").toString() : "modules");
         command.add("-cp");
-        command.add(".");
+        var classpathDir = containerMode ? javaHome.resolve("classpath") : Path.of("classpath");
+        command.add("." + System.getProperty("path.separator") + classpathDir.resolve("*"));
         command.add("--add-modules=ALL-MODULE-PATH");
         command.add("-m");
         command.add("ultimategdbot/ultimategdbot.Main");
